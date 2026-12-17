@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kadhane family tree</title>
+<meta name="claude:search" content="An interactive family tree that shows generations of one family as linked cards, with names in English and Marathi. Visitors switch language, search names and tap a person to see their details and photo. An edit mode lets the owner add relatives, dates of birth and photos. Also called a genealogy chart or vanshavali.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#14090c);--ink:light-dark(#22161a,#f6ece8);--band:#6b1d2a;--band-ink:#fff4ec;--acc:#e8781a;--card:light-dark(#fff,#24141a);--line:light-dark(#b8979e,#7a5a62);--soft:light-dark(#fbf1ea,#1d0f13);--muted:light-dark(#6d5a5f,#c9b3b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Mukta,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:var(--band-ink);padding:22px 16px 18px}
+.hin{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:14px 20px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(32px,6vw,50px);line-height:1.05;font-weight:800}
+.sub{margin:4px 0 0;opacity:.85}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tools input{height:44px;border-radius:22px;border:0;padding:0 16px;font-size:16px;width:200px;background:#fff4ec;color:#22161a}
+.pill{height:44px;padding:0 18px;border-radius:22px;border:2px solid var(--band-ink);background:transparent;color:var(--band-ink);font-weight:600}
+.pill[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+</style>
+<header>
+  <div class="hin">
+    <div>
+      <h1 id="title">Kadhane family</h1>
+      <p class="sub" id="subtitle">Tap a person to see their details</p>
+    </div>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search a name" aria-label="Search a name">
+      <button class="pill" id="lang" aria-pressed="false">मराठी</button>
+      <button class="pill" id="edit" aria-pressed="false">Edit</button>
+    </div>
+  </div>
+</header>
+
+<style>
+main{background:var(--soft);min-height:70vh;padding:28px 0 40px}
+.wrap{overflow-x:auto;padding:8px 16px 24px}
+.tree{width:max-content;margin:0 auto}
+.tree ul{display:flex;justify-content:center;padding:28px 0 0;margin:0;position:relative;list-style:none}
+.tree>ul{padding-top:0}
+.tree li{display:flex;flex-direction:column;align-items:center;position:relative;padding:34px 10px 0}
+.tree>ul>li{padding-top:0}
+.tree ul{padding-top:34px}
+.tree>ul{padding-top:14px}
+.tree li::before,.tree li::after{content:"";position:absolute;top:0;right:50%;width:50%;height:34px;border-top:3px solid var(--line)}
+.tree li::after{right:auto;left:50%;border-left:3px solid var(--line)}
+.tree li:only-child::before,.tree li:only-child::after{display:none}
+.tree li:only-child{padding-top:34px}
+.tree>ul>li:only-child{padding-top:0}
+.tree li:first-child::before,.tree li:last-child::after{border:0}
+.tree li:last-child::before{border-right:3px solid var(--line);border-radius:0 10px 0 0}
+.tree li:first-child::after{border-radius:10px 0 0 0}
+.tree ul ul::before{content:"";position:absolute;top:0;left:50%;height:34px;border-left:3px solid var(--line)}
+.tree li:only-child>.couple::before{content:"";position:absolute;top:-34px;left:50%;height:34px;border-left:3px solid var(--line)}
+.tree>ul>li>.couple::before{display:none}
+.couple{display:flex;gap:4px;position:relative;background:var(--card);border:3px solid var(--line);border-radius:18px;padding:10px 6px 6px;box-shadow:0 4px 14px rgba(60,20,30,.12)}
+.card{display:flex;flex-direction:column;align-items:center;gap:6px;width:136px;padding:8px 6px;border:0;border-radius:12px;background:transparent;color:inherit;text-align:center}
+.card:hover{background:var(--soft)}
+.card.hit{background:var(--acc);color:#fff;box-shadow:0 0 0 4px var(--acc)}
+.av{width:68px;height:68px;border-radius:50%;background:var(--gc,var(--band));color:#fff;display:grid;place-items:center;font-weight:800;font-size:24px;overflow:hidden;border:3px solid var(--card);box-shadow:0 0 0 2px var(--gc,var(--band))}
+.card.sp .av{filter:saturate(.75) brightness(1.1)}
+.av img{width:100%;height:100%;object-fit:cover}
+.nm{font-weight:700;line-height:1.2;font-size:17px}
+.nm.empty{color:var(--muted);font-style:italic;font-weight:400;font-size:15px}
+.card.hit .nm.empty{color:#fff}
+.dob{font-size:14px;color:var(--muted)}
+.card.hit .dob{color:#fff}
+.add{height:44px;border-radius:12px;border:2px dashed var(--line);background:transparent;color:var(--muted);padding:0 10px;font-size:14px;align-self:center}
+.note{max-width:1240px;margin:0 auto;padding:0 16px;color:var(--muted);font-size:14px}
+.zoom{position:fixed;right:16px;bottom:16px;display:flex;gap:6px;z-index:5;background:var(--card);padding:6px;border-radius:26px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+.zoom button{min-width:44px;height:44px;border-radius:22px;border:0;background:var(--band);color:var(--band-ink);font-size:20px;font-weight:700;padding:0 12px}
+.zoom #zf{font-size:15px}
+body:has(#bar.on) .zoom{bottom:84px}
+.legend{max-width:1240px;margin:0 auto 10px;padding:0 16px;display:flex;flex-wrap:wrap;gap:8px}
+.legend span{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;background:var(--card);border-radius:20px;padding:4px 12px 4px 6px}
+.legend i{width:14px;height:14px;border-radius:50%;background:var(--gc)}
+.g0{--gc:#6b1d2a}.g1{--gc:#e8781a}.g2{--gc:#127c7a}.g3{--gc:#3a4fb0}.g4{--gc:#8a5a00}
+.couple{border-color:var(--gc);border-top-width:6px}
+.gtag{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--gc);color:#fff;font-size:13px;line-height:1;padding:5px 10px;border-radius:10px;font-weight:700;white-space:nowrap}
+.pgen{display:inline-block;margin-top:6px;background:var(--gc);color:#fff;font-size:13px;padding:2px 10px;border-radius:10px}
+</style>
+<main>
+  <div class="legend" id="legend"></div>
+  <div class="wrap"><div class="tree" id="tree"></div></div>
+  <div class="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zf">Fit</button><button id="zi" aria-label="Zoom in">+</button></div>
+  <p class="note" id="note">Marathi spellings are a first draft. Correct them in Edit mode.</p>
+</main>
+
+<style>
+#panel{position:fixed;inset:auto 0 0 0;max-height:88vh;overflow:auto;background:var(--bg);border-top:4px solid var(--acc);border-radius:20px 20px 0 0;padding:20px 18px 28px;box-shadow:0 -8px 30px rgba(0,0,0,.25);transform:translateY(105%);transition:transform .25s}
+#panel.open{transform:none}
+@media(min-width:800px){#panel{inset:0 0 0 auto;width:400px;max-height:none;border-radius:0;border-top:0;border-left:4px solid var(--acc);transform:translateX(105%)}}
+.ph{display:flex;gap:16px;align-items:center}
+.big{width:96px;height:96px;font-size:34px;flex:none}
+.ph h2{margin:0;font-size:26px;line-height:1.1}
+.ph .alt{color:var(--muted);margin:2px 0 0}
+.close{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);color:var(--ink);font-size:22px}
+.facts{margin:18px 0 0;display:grid;gap:6px}
+.facts div{display:flex;gap:10px}.facts dt{color:var(--muted);width:120px;flex:none}.facts dd{margin:0}
+form{display:grid;gap:12px;margin-top:18px}
+label{display:grid;gap:4px;font-size:14px;color:var(--muted)}
+form input{height:44px;border-radius:10px;border:2px solid var(--line);padding:0 12px;font-size:16px;background:var(--card);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:2px solid var(--band);background:transparent;color:var(--ink);font-weight:600}
+[data-theme=dark] .btn{border-color:var(--acc)}
+.btn.pri{background:var(--band);color:var(--band-ink);border-color:var(--band)}
+.btn.del{border-color:#b3261e;color:#b3261e}
+</style>
+<aside id="panel" aria-live="polite" aria-label="Person details"></aside>
+
+<style>
+#bar{position:sticky;bottom:0;background:var(--band);color:var(--band-ink);padding:12px 16px;display:none}
+#bar.on{display:block}
+#bar .in{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+#bar .btn{border-color:var(--band-ink);color:var(--band-ink)}
+#bar p{margin:0;font-size:14px}
+#out,#inp{width:100%;height:120px;margin-top:10px;display:none;font:13px/1.4 monospace}
+#inp{display:block;font-size:16px}
+#impBox .btn{margin-top:8px}
+</style>
+<div id="bar">
+  <div class="in">
+    <p id="barText">Edit mode: tap anyone to change their details. Changes are saved on this device.</p>
+    <div class="row">
+      <button class="btn" id="dl">Download updated page</button>
+      <button class="btn" id="copy">Copy family data</button>
+      <button class="btn" id="imp">Add someone's changes</button>
+      <button class="btn" id="reset">Undo all my changes</button>
+    </div>
+  </div>
+  <textarea id="out" readonly aria-label="Family data"></textarea>
+  <div id="impBox" hidden><textarea id="inp" aria-label="Paste family data"></textarea><button class="btn" id="mg">Merge</button></div>
+</div>
+
+<script>
+{
+let _n=0;
+const P=(en,mr,sp,kids)=>({id:"p"+(++_n),en,mr,dob:"",photo:"",spouse:sp?{id:"s"+_n,en:sp[0],mr:sp[1],dob:"",photo:""}:null,children:kids||[]});
+const DEFAULT=P("Lalusa Kadhane","लालूसा कढाणे",["Gangubai Kadhane","गंगूबाई कढाणे"],[
+  P("Devidas","देविदास",["Kumudini","कुमुदिनी"],[
+    P("Sanjay","संजय",["Smita","स्मिता"],[P("Pushkar","पुष्कर",["Tanisha","तनिषा"]),P("Parth","पार्थ")]),
+    P("Satish","सतीश",["Rupali","रुपाली"],[P("Vaidehi","वैदेही"),P("Aryan","आर्यन")]),
+    P("Mamta (Bobby)","ममता (बॉबी)",["Satish","सतीश"],[P("Shreerang","श्रीरंग",["Priyanka","प्रियांका"])])
+  ]),
+  P("Tai","ताई",["Krushnarao","कृष्णराव"]),
+  P("Ramdass","रामदास",["Savita","सविता"],[
+    P("Ashish","आशिष",["Vandana","वंदना"],[P("Anshu","अंशु"),P("Aditi","अदिती"),P("Arnav","अर्णव")]),
+    P("Atul","अतुल",["Geeta","गीता"],[P("Yash","यश"),P("Mrunal","मृणाल")]),
+    P("Chaitali","चैताली",["Rajendra","राजेंद्र"],[P("Shruti","श्रुती")])
+  ]),
+  P("Venubai","वेणूबाई",["Jagdish","जगदीश"]),
+  P("Ashok","अशोक",["Alka","अलका"],[
+    P("Rashmi","रश्मी",["Amol","अमोल"],[P("Ashmit","अश्मित")]),
+    P("Sagar","सागर",["Dhanashree","धनश्री"],[P("Saanvi","सान्वी")]),
+    P("Harshada","हर्षदा",["Nikhil","निखिल"],[P("Sharvi","शर्वी")])
+  ]),
+  P("Kamal","कमल",["Vasudev","वासुदेव"]),
+  P("Vijay","विजय",["Shubhangi","शुभांगी"],[
+    P("Kamini","कामिनी",["Anurag","अनुराग"],[P("Netri","नेत्री")]),
+    P("Aditya","आदित्य",["Poonam","पूनम"],[P("Swara","स्वरा")])
+  ]),
+  P("Raju","राजू",["Manjusha","मंजुषा"],[P("Abhilash","अभिलाष",["Kalyani","कल्याणी"])])
+]);
+/*SAVED*/const SAVED=null,SAVED_AT="base";/*END*/
+const BASE=SAVED||DEFAULT;
+const T={
+  en:{title:"Kadhane family",sub:"Tap a person to see their details",search:"Search a name",lang:"मराठी",edit:"Edit",done:"Done",noname:"Name not added",dob:"Date of birth",notgiven:"Not added yet",wife:"Spouse",father:"Parent",children:"Children",nameEn:"Name in English",nameMr:"Name in Marathi",photo:"Photo",save:"Save",addChild:"Add child",addSpouse:"Add spouse",delete:"Remove person",removePhoto:"Remove photo",note:"Marathi spellings are a first draft. Correct them in Edit mode.",bar:"Edit mode: tap anyone to change their details. Changes are saved on this device.",copy:"Copy family data",copied:"Copied. Send it to whoever looks after this page.",dl:"Download updated page",dlok:"Downloaded index.html. Upload it to GitHub to update the page for everyone.",dlfail:"The download didn't start here. Open the page from its GitHub link and try again.",imp:"Add someone's changes",merge:"Merge",mergeok:"Merged. Now download the updated page and upload it to GitHub.",mergebad:"That doesn't look like copied family data.",reset:"Undo all my changes",sure:"Tap again to confirm",addRoot:"+ spouse",none:"None",gen:"Generation",gens:["Great-grandparents","Grandparents","Parents","Our generation","Next generation"]},
+  mr:{title:"कढाणे परिवार",sub:"माहिती पाहण्यासाठी नावावर टॅप करा",search:"नाव शोधा",lang:"English",edit:"बदल करा",done:"झाले",noname:"नाव जोडलेले नाही",dob:"जन्मतारीख",notgiven:"अजून जोडलेली नाही",wife:"पती / पत्नी",father:"आई / वडील",children:"मुले",nameEn:"इंग्रजीत नाव",nameMr:"मराठीत नाव",photo:"फोटो",save:"जतन करा",addChild:"मूल जोडा",addSpouse:"पती / पत्नी जोडा",delete:"व्यक्ती काढा",removePhoto:"फोटो काढा",note:"मराठी स्पेलिंग प्राथमिक आहे. बदल करा मध्ये दुरुस्त करा.",bar:"बदल मोड: माहिती बदलण्यासाठी कोणावरही टॅप करा. बदल या डिव्हाइसवर जतन होतात.",copy:"कुटुंबाची माहिती कॉपी करा",copied:"कॉपी झाले. हे पान सांभाळणाऱ्या व्यक्तीला पाठवा.",dl:"अपडेटेड पान डाउनलोड करा",dlok:"index.html डाउनलोड झाले. सर्वांसाठी अपडेट करण्यासाठी ते GitHub वर अपलोड करा.",dlfail:"येथे डाउनलोड सुरू झाले नाही. GitHub लिंकवरून पान उघडून पुन्हा प्रयत्न करा.",imp:"दुसऱ्याचे बदल जोडा",merge:"एकत्र करा",mergeok:"एकत्र झाले. आता अपडेटेड पान डाउनलोड करून GitHub वर अपलोड करा.",mergebad:"ही कॉपी केलेली कुटुंबाची माहिती वाटत नाही.",reset:"माझे सर्व बदल रद्द करा",sure:"खात्रीसाठी पुन्हा टॅप करा",addRoot:"+ पती / पत्नी",none:"नाही",gen:"पिढी",gens:["पणजोबा-पणजी","आजोबा-आजी","आई-वडील","आमची पिढी","पुढची पिढी"]}
+};
+const KEY="kadhane-tree-v2",LK="kadhane-tree-lang";
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let data,lang="en",editing=false,openId=null,armed=null;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const t=k=>T[lang][k];
+const nameOf=p=>(lang==="mr"?(p.mr||p.en):(p.en||p.mr))||"";
+const initials=p=>{const w=(p.en||p.mr||"").replace(/\(.*?\)/g," ").split(/\s+/).filter(x=>/^\p{L}/u.test(x));return w.length?w.slice(0,2).map(x=>[...x][0]).join("").toUpperCase():"?"};
+const fmt=d=>{if(!d)return"";const[y,m,dd]=d.split("-").map(Number);const dt=new Date(y,m-1,dd);return dt.toLocaleDateString(lang==="mr"?"mr-IN":"en-IN",{day:"numeric",month:"short",year:"numeric"})};
+const uid=()=>"x"+Math.random().toString(36).slice(2,9);
+
+function find(id,node=data,parent=null,d=0){
+  if(node.id===id)return{p:node,node,parent,isSp:false,d};
+  if(node.spouse&&node.spouse.id===id)return{p:node.spouse,node,parent,isSp:true,d};
+  for(const c of node.children){const r=find(id,c,node,d+1);if(r)return r}
+  return null;
+}
+function card(p,sp){
+  const n=nameOf(p);
+  const av=p.photo?`<img src="${esc(p.photo)}" alt="">`:esc(initials(p));
+  return `<button class="card${sp?" sp":""}" data-id="${esc(p.id)}"><span class="av">${av}</span><span class="nm${n?"":" empty"}">${esc(n||t("noname"))}</span>${p.dob?`<span class="dob">${esc(fmt(p.dob))}</span>`:""}</button>`;
+}
+const gk=d=>Math.min(d,4);
+const gname=d=>`${t("gen")} ${d+1} · ${T[lang].gens[gk(d)]}`;
+function li(node,d=0){
+  const sp=node.spouse?card(node.spouse,true):(editing?`<button class="add" data-addsp="${esc(node.id)}">${esc(t("addRoot"))}</button>`:"");
+  const kids=node.children.length?`<ul>${node.children.map(c=>li(c,d+1)).join("")}</ul>`:"";
+  return `<li><div class="couple g${gk(d)}"><span class="gtag">${esc(t("gen"))} ${d+1}</span>${card(node,false)}${sp}</div>${kids}</li>`;
+}
+function render(){
+  $("tree").innerHTML=`<ul>${li(data)}</ul>`;
+  let depth=0;const dep=(n,d)=>{depth=Math.max(depth,d);n.children.forEach(c=>dep(c,d+1))};dep(data,0);
+  $("legend").innerHTML=Array.from({length:depth+1},(_,d)=>`<span class="g${gk(d)}"><i></i>${esc(gname(d))}</span>`).join("");
+  document.documentElement.lang=lang==="mr"?"mr":"en";
+  $("title").textContent=t("title");$("subtitle").textContent=t("sub");
+  $("q").placeholder=t("search");$("q").setAttribute("aria-label",t("search"));
+  $("lang").textContent=t("lang");$("edit").textContent=editing?t("done"):t("edit");
+  $("edit").setAttribute("aria-pressed",String(editing));
+  $("note").textContent=t("note");$("barText").textContent=t("bar");
+  $("copy").textContent=t("copy");$("reset").textContent=t("reset");$("dl").textContent=t("dl");$("imp").textContent=t("imp");$("mg").textContent=t("merge");
+  $("bar").classList.toggle("on",editing);
+  search();
+  if(openId)show(openId);
+}
+function save(){store.set(KEY,JSON.stringify({at:SAVED_AT,data}))}
+
+function show(id){
+  const f=find(id);if(!f){close();return}
+  openId=id;const p=f.p,node=f.node;
+  const n=nameOf(p),other=lang==="mr"?p.en:p.mr;
+  const kids=f.isSp||!f.isSp?node.children.map(c=>nameOf(c)||t("noname")):[];
+  const partner=f.isSp?node:node.spouse;
+  const parent=f.isSp?null:f.parent;
+  let h=`<button class="close" id="x" aria-label="Close">×</button>
+  <div class="ph"><span class="av big">${p.photo?`<img src="${esc(p.photo)}" alt="">`:esc(initials(p))}</span>
+  <div><h2>${esc(n||t("noname"))}</h2>${other&&other!==n?`<p class="alt">${esc(other)}</p>`:""}<span class="pgen g${gk(f.d)}">${esc(gname(f.d))}</span></div></div>
+  <dl class="facts">
+   <div><dt>${esc(t("dob"))}</dt><dd>${esc(fmt(p.dob)||t("notgiven"))}</dd></div>
+   <div><dt>${esc(t("wife"))}</dt><dd>${esc(partner?(nameOf(partner)||t("noname")):t("none"))}</dd></div>
+   ${parent?`<div><dt>${esc(t("father"))}</dt><dd>${esc(nameOf(parent)||t("noname"))}</dd></div>`:""}
+   <div><dt>${esc(t("children"))}</dt><dd>${esc(kids.length?kids.join(", "):t("none"))}</dd></div>
+  </dl>`;
+  if(editing){
+    h+=`<form id="f">
+     <label>${esc(t("nameEn"))}<input id="fen" value="${esc(p.en)}" autocomplete="off"></label>
+     <label>${esc(t("nameMr"))}<input id="fmr" value="${esc(p.mr)}" autocomplete="off" lang="mr"></label>
+     <label>${esc(t("dob"))}<input id="fdob" type="date" value="${esc(p.dob)}"></label>
+     <label>${esc(t("photo"))}<input id="fph" type="file" accept="image/*"></label>
+     <div class="row"><button class="btn pri" type="submit">${esc(t("save"))}</button>
+     ${p.photo?`<button class="btn" type="button" id="rmph">${esc(t("removePhoto"))}</button>`:""}</div>
+     <div class="row">
+      <button class="btn" type="button" id="addc">${esc(t("addChild"))}</button>
+      ${!f.isSp&&!node.spouse?`<button class="btn" type="button" id="adds">${esc(t("addSpouse"))}</button>`:""}
+      ${f.isSp||f.parent?`<button class="btn del" type="button" id="del">${esc(t("delete"))}</button>`:""}
+     </div></form>`;
+  }
+  $("panel").innerHTML=h;$("panel").classList.add("open");
+}
+function close(){openId=null;$("panel").classList.remove("open")}
+
+function shrink(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const s=240,c=document.createElement("canvas");const k=Math.min(1,s/Math.max(img.width,img.height));c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.82))};img.onerror=rej;img.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+
+function search(){
+  const q=$("q").value.trim().toLowerCase();let first=null;
+  document.querySelectorAll(".card").forEach(b=>{const f=find(b.dataset.id);const hit=q&&f&&((f.p.en||"").toLowerCase().includes(q)||(f.p.mr||"").includes($("q").value.trim()));b.classList.toggle("hit",!!hit);if(hit&&!first)first=b});
+  if(first)first.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
+}
+
+$("tree").addEventListener("click",e=>{
+  const a=e.target.closest("[data-addsp]");
+  if(a){const f=find(a.dataset.addsp);f.node.spouse={id:uid(),en:"",mr:"",dob:"",photo:""};save();openId=f.node.spouse.id;render();return}
+  const b=e.target.closest(".card");if(b)show(b.dataset.id);
+});
+$("panel").addEventListener("click",async e=>{
+  const id=e.target.id;
+  if(id==="x"){close();return}
+  const f=openId&&find(openId);if(!f)return;
+  if(id==="addc"){const c={id:uid(),en:"",mr:"",dob:"",photo:"",spouse:null,children:[]};f.node.children.push(c);save();openId=c.id;render()}
+  if(id==="adds"){f.node.spouse={id:uid(),en:"",mr:"",dob:"",photo:""};save();openId=f.node.spouse.id;render()}
+  if(id==="rmph"){f.p.photo="";save();render()}
+  if(id==="del"){
+    if(armed!==openId){armed=openId;e.target.textContent=t("sure");return}
+    armed=null;
+    if(f.isSp)f.node.spouse=null;else f.parent.children=f.parent.children.filter(c=>c.id!==f.node.id);
+    save();close();render();
+  }
+});
+$("panel").addEventListener("submit",async e=>{
+  e.preventDefault();const f=find(openId);if(!f)return;
+  f.p.en=$("fen").value.trim();f.p.mr=$("fmr").value.trim();f.p.dob=$("fdob").value;
+  const file=$("fph").files[0];
+  if(file){try{f.p.photo=await shrink(file)}catch(err){}}
+  save();render();
+});
+$("q").addEventListener("input",search);
+let z=1;const setZ=v=>{z=Math.max(.3,Math.min(1.6,v));$("tree").style.zoom=z};
+$("zi").addEventListener("click",()=>setZ(z+.15));
+$("zo").addEventListener("click",()=>setZ(z-.15));
+$("zf").addEventListener("click",()=>{const w=document.querySelector(".wrap");$("tree").style.zoom=1;setZ(Math.min(1,(w.clientWidth-32)/$("tree").scrollWidth));w.scrollLeft=0});
+$("lang").addEventListener("click",()=>{lang=lang==="en"?"mr":"en";store.set(LK,lang);$("lang").setAttribute("aria-pressed",String(lang==="mr"));render()});
+$("edit").addEventListener("click",()=>{editing=!editing;render()});
+$("copy").addEventListener("click",async()=>{
+  const s=JSON.stringify(data);
+  try{await navigator.clipboard.writeText(s);$("barText").textContent=t("copied")}
+  catch(err){$("out").style.display="block";$("out").value=s;$("out").select()}
+});
+$("reset").addEventListener("click",e=>{
+  if(armed!=="reset"){armed="reset";e.target.textContent=t("sure");return}
+  armed=null;data=structuredClone(BASE);store.del(KEY);close();render();
+});
+$("dl").addEventListener("click",async()=>{
+  const json=JSON.stringify(data).replace(/</g,"\\u003c").replace(/\*\//g,"*\\/");
+  const line=`/*SAVED*/const SAVED=${json},SAVED_AT="${Date.now()}";/*END*/`;
+  let src="";
+  try{const r=await fetch(location.href.split("#")[0],{cache:"no-store"});if(r.ok)src=await r.text()}catch(e){}
+  if(!src.includes("/*SAVED*/"))src="<!DOCTYPE html>\n"+document.documentElement.outerHTML;
+  const out=src.replace(/\/\*SAVED\*\/[\s\S]*?\/\*END\*\//,()=>line);
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([out],{type:"text/html"}));a.download="index.html";document.body.appendChild(a);a.click();a.remove();$("barText").textContent=t("dlok")}
+  catch(e){$("barText").textContent=t("dlfail")}
+});
+$("imp").addEventListener("click",()=>{$("impBox").hidden=!$("impBox").hidden;$("inp").focus()});
+function merge(m,o){
+  for(const k of["en","mr","dob","photo"])if(o[k]&&!m[k])m[k]=o[k];
+  if(o.spouse){if(!m.spouse)m.spouse=structuredClone(o.spouse);else for(const k of["en","mr","dob","photo"])if(o.spouse[k]&&!m.spouse[k])m.spouse[k]=o.spouse[k]}
+  for(const c of o.children||[]){const mc=m.children.find(x=>x.id===c.id);if(mc)merge(mc,c);else m.children.push(structuredClone(c))}
+}
+$("mg").addEventListener("click",()=>{
+  try{let o=JSON.parse($("inp").value);if(o.data)o=o.data;if(!o.id||!Array.isArray(o.children))throw 0;merge(data,o);save();render();$("inp").value="";$("impBox").hidden=true;$("barText").textContent=t("mergeok")}
+  catch(e){$("barText").textContent=t("mergebad")}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")close()});
+
+function start(){
+  data=structuredClone(BASE);
+  try{const o=JSON.parse(store.get(KEY));if(o&&o.at===SAVED_AT&&o.data)data=o.data;else store.del(KEY)}catch(e){}
+  lang=store.get(LK)==="mr"?"mr":"en";$("lang").setAttribute("aria-pressed",String(lang==="mr"));
+  render();
+  const w=document.querySelector(".wrap");w.scrollLeft=(w.scrollWidth-w.clientWidth)/2;
+}
+start();
+}
+</script>
+</body>
+</html>
